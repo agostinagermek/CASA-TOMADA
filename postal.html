@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Casa tomada · postal</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: editorial, de imprenta
+   IDEA: la mesa de armado de la postal
+   PICTURE: la postal 15 x 10,5 cm: ventana con el QR, columna con fachada fotocopiada y rótulos
+   COLOUR and TYPE: papel #ededed, tinta #121212, azul #5769a4; títulos con la tipografía, texto en Archivo Narrow
+   LAYOUT: controles y postal lado a lado; apilados en el celular */
+:root{--paper:#ededed;--ink:#121212}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#d9d9d7;color:var(--ink);font:16px/1.5 "Archivo Narrow",system-ui,sans-serif}
+main{max-width:1200px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px);display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center}
+h1{margin:0 0 14px;height:clamp(40px,6vw,56px);display:flex;gap:10px}h1 svg{height:100%;width:auto}
+p{margin:0 0 14px;color:#333}
+label{display:block;margin:14px 0 6px;font-weight:500}
+input{width:100%;min-height:46px;padding:0 12px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);font:16px system-ui,sans-serif}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #5769a4;outline-offset:2px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+button,a.b{min-height:46px;padding:0 18px;border:1px solid var(--ink);background:transparent;color:var(--ink);font:inherit;font-size:16px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button.main{background:var(--ink);color:var(--paper)}
+.hint{font-size:15px;color:#555}#warn{color:#9a1e20}
+#card{aspect-ratio:150/105;width:100%;box-shadow:0 24px 50px rgba(0,0,0,.25);background:var(--paper)}#card svg{display:block;width:100%;height:100%}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
+@media print{@page{size:150mm 105mm;margin:0}body{background:#fff}aside{display:none}main{display:block;padding:0;max-width:none}#card{width:150mm;height:105mm;box-shadow:none}}
+</style>
+</head>
+<body>
+<main>
+  <aside>
+    <h1 id="h" aria-label="La postal"></h1>
+    <p>El marco impreso es la ventana: la caja de escalera aparece exactamente adentro. El QR abre la página y después sirve de ancla para la cámara.</p>
+    <label for="url">Dirección de tu página (https)</label>
+    <input id="url" inputmode="url" autocomplete="off" spellcheck="false">
+    <p id="warn" hidden>Tiene que empezar con https:// para que funcione la cámara.</p>
+    <div class="btns"><button class="main" id="png">Descargar PNG (300 dpi)</button><button id="print">Imprimir</button><a class="b" href="./">Volver</a></div>
+    <p class="hint">Imprimí a tamaño real, 15 × 10,5 cm, en papel mate. No la achiques: el QR tiene que medir 4,5 cm.</p>
+  </aside>
+  <div id="card"></div>
+</main>
+<script src="glyphs.js"></script>
+<script src="layout.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const L=TT.layout(TT.keys('la postal'),14,70);$('#h').innerHTML='<svg viewBox="0 -200 '+L.width+' 260">'+TT.word('la postal',0,0,181)+'</svg>';
+const def=location.href.replace(/[#?].*$/,'').replace(/postal\.html$/,'');
+$('#url').value=def.startsWith('http')?def:'https://tu-sitio.netlify.app/';
+let facade=null;
+fetch('tex/fachada.jpg').then(r=>r.blob()).then(b=>new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.readAsDataURL(b);})).then(d=>{facade=d;render();}).catch(()=>{});
+function qrSVG(url){if(!window.qrcode||!url)return '';const q=qrcode(0,'M');q.addData(url);q.make();const n=q.getModuleCount(),m=100*CARD.U/n,x0=CARD.CX-50*CARD.U,y0=CARD.CY-50*CARD.U;let d='';
+  for(let a=0;a<n;a++)for(let b=0;b<n;b++)if(q.isDark(a,b))d+='M'+(x0+b*m).toFixed(3)+' '+(y0+a*m).toFixed(3)+'h'+m.toFixed(3)+'v'+m.toFixed(3)+'h-'+m.toFixed(3)+'z';
+  return '<rect x="'+(x0-4*m)+'" y="'+(y0-4*m)+'" width="'+(100*CARD.U+8*m)+'" height="'+(100*CARD.U+8*m)+'" fill="#fff"/><path d="'+d+'" fill="#121212"/>';}
+function render(){const url=$('#url').value.trim();$('#warn').hidden=/^https:\/\//.test(url);$('#card').innerHTML=cardSVG({qr:qrSVG(url),url:url.replace(/^https?:\/\//,''),facade});}
+$('#url').addEventListener('input',render);addEventListener('load',render);render();
+$('#print').onclick=()=>{try{window.print();}catch(e){}};
+$('#png').onclick=()=>{const svg=$('#card svg');if(!svg)return;const u=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml'})),img=new Image();
+  img.onload=()=>{const c=document.createElement('canvas');c.width=1772;c.height=1240;c.getContext('2d').drawImage(img,0,0,1772,1240);URL.revokeObjectURL(u);
+    c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='casa-tomada-postal.png';document.body.appendChild(a);a.click();a.remove();},'image/png');};img.src=u;};
+}
+</script>
+</body>
+</html>
